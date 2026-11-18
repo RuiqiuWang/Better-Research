@@ -18,47 +18,60 @@ def render(data, fragment=False):
     if not isinstance(nodes, list) or not nodes:
         raise ValueError("Provide at least one node")
     index = {}
-    labels, cards = [], []
+    cards, buttons = [], []
     prefix = "br-" + uuid4().hex[:12]
+    visuals = {"frames", "depth", "geometry", "result", "operation"}
     for i, node in enumerate(nodes):
         key = field(node, "id")
         if key in index:
             raise ValueError("Duplicate node ID: " + key)
         index[key] = i
         label = field(node, "label")
-        labels.append(label)
         source = field(node, "source") if node.get("source") else ""
-        cards.append(f'<details id="{prefix}-{i}"><summary>{i+1}. {label}</summary>'
-                     f'<p>{field(node, "detail")}</p><small>{source}</small></details>')
+        visual = node.get("visual", "operation")
+        if visual not in visuals:
+            raise ValueError(f"Unknown visual: {visual}")
+        caption = field(node, "caption") if node.get("caption") else ""
+        buttons.append(f'<button type="button" aria-pressed="false" aria-controls="{prefix}-{i}">'
+                       f'<span aria-hidden="true" class="br-art {visual}"><i></i><b></b></span>'
+                       f'<strong>{label}</strong><small>{caption}</small></button>')
+        cards.append(f'<article id="{prefix}-{i}"><h3>{label}</h3>'
+                     f'<p>{field(node, "detail")}</p><small>{source}</small></article>')
     links = []
+    relations = [[] for _ in nodes]
     for edge in data["edges"]:
         a, b = (index[field(edge, k)] for k in ("from", "to"))
-        links.append((a, b, field(edge, "label")))
-    # Each dependency has its own lane so branches and backward edges remain visible.
-    width = 235 + 18 * len(links)
-    height = 72 * len(nodes)
-    paths, buttons, legend = [], [], []
-    for j, (a, b, label) in enumerate(links):
-        if a == b:
-            raise ValueError("Represent iteration using distinct stages")
-        x, y, z = 213 + 18*j, 72*a + 29, 72*b + 43
-        paths.append(f'<path d="M194 {y} H{x} V{z} H194" marker-end="url(#{prefix}-arrow)"><title>{label}</title></path>')
-        legend.append(f'<li>{labels[a]} → {labels[b]} · {label}</li>')
-    for i, label in enumerate(labels):
-        buttons.append(f'<a href="#{prefix}-{i}"><title>{label}</title><rect x="3" y="{72*i+8}" width="189" height="54" rx="8"/>'
-                       f'<text x="13" y="{72*i+40}">{i+1}. {escape(nodes[i]["label"][:14])}</text></a>')
-    diagram = f'''<section id="{prefix}" class="br-map"><h2>{title}</h2>
-<div style="overflow:auto"><svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" aria-label="{title}">
-<defs><marker id="{prefix}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#39756b"/></marker></defs>
-<g fill="none" stroke="#39756b" stroke-width="2">{''.join(paths)}</g>
-<g fill="#e3f3ef" stroke="#39756b">{''.join(buttons)}</g></svg></div><ul>{''.join(legend)}</ul>{''.join(cards)}</section>'''
-    style = '<style>.br-map{font:16px/1.6 system-ui,sans-serif}.br-map svg text{fill:#173c35;stroke:none;font-size:14px}.br-map summary,.br-map svg a{cursor:pointer}.br-map details{padding:.65em;border-bottom:1px solid #99ada9}.br-map p{white-space:pre-line}.br-map small{color:inherit}</style>'
-    script = f"""<script>(()=>{{const root=document.getElementById('{prefix}');root.querySelectorAll('svg a').forEach(a=>a.addEventListener('click',e=>{{e.preventDefault();const d=root.querySelector(a.getAttribute('href'));d.open=true;d.querySelector('summary').focus();d.scrollIntoView({{block:'nearest'}});}}));}})();</script>"""
-    content = style + diagram + script
+        label = field(edge, "label")
+        links.append((a, b, edge["label"]))
+        relations[a].append(f'<li>→ {field(nodes[b], "label")} · {label}</li>')
+    for i, outgoing in enumerate(relations):
+        if outgoing:
+            cards[i] = cards[i].replace("</article>", "<ul>" + "".join(outgoing) + "</ul></article>")
+
+    # Put dependencies in separate columns and parallel stages in the same column.
+    ranks = {}
+    while len(ranks) < len(nodes):
+        pending = [i for i in range(len(nodes)) if i not in ranks]
+        ready = [i for i in pending if all(a in ranks for a,b,_ in links if b == i and a != i)]
+        for i in ready or pending[:1]:
+            ranks[i] = max((ranks[a] + 1 for a,b,_ in links if b == i and a in ranks), default=0)
+    columns = [[] for _ in range(max(ranks.values()) + 1)]
+    for i, button in enumerate(buttons):
+        columns[ranks[i]].append(button.replace('<button ', f'<button data-node="{i}" ', 1))
+    lanes = "".join('<div class="br-lane">' + "".join(col) + "</div>" for col in columns)
+    assets = Path(__file__).resolve().parents[1] / "assets"
+    css = (assets / "map.css").read_text(encoding="utf8")
+    js = (assets / "map.js").read_text(encoding="utf8")
+    edges = json.dumps(links).replace("<", "\\u003c")
+    content = f'''<style>{css}</style><section id="{prefix}" class="br-map">
+<h2>{title}</h2><div class="br-scroll"><div class="br-board">
+<svg aria-hidden="true"><defs><marker id="{prefix}-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z"/></marker></defs><g></g></svg>
+{lanes}</div></div><div class="br-reader" aria-live="polite">{"".join(cards)}</div></section>
+<script>(()=>{{const root=document.getElementById("{prefix}");const edges={edges};{js}}})();</script>'''
     if fragment:
         return content
     return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>{title}</title><main style="max-width:56rem;margin:auto;padding:1rem">{content}</main>')
+            f'<title>{title}</title><body style="margin:0;background:#f1f4fa"><main style="max-width:84rem;margin:auto;padding:clamp(.5rem,3vw,2.5rem)">{content}</main>')
 
 
 if __name__ == "__main__":
