@@ -74,6 +74,8 @@ HTML 便于检查公式和章节；PDF 用于补充公式、图表或排版信�
 
 ## 第五步 · 输出与自动打开
 
+方法包含多阶段、分支或信息流时，主动读取 [research-explain](../research-explain/SKILL.md)，生成交互流程图片段放在方法概览后。核对每条边的含义和出处，再进行常规登记。
+
 1. 读取 `assets/paper_template.html`。将转义后的标题替换 `{{TITLE}}`，完整 HTML 正文替换 `{{CONTENT}}`；正文遵循上述阅读风格，按实际内容安排章节。
 2. 可用 `.technical` 标注专业概览、`.scene` 表达直观动机、`.formal` 放严谨解释、`.takeaway` 放直观回看、`.source` 标注原文位置。保留原有 `.box`、`.result`、`.warn`、`.ok` 和 `.code` 样式。按需选用，不要求每类都出现。
 3. 公式用 `$...$` / `$$...$$`。原文链接和引用位置可点击。使用关键原图时，读取 [references/paper-figures.md](references/paper-figures.md) 保留本地缓存、图注和来源。

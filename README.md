@@ -17,7 +17,7 @@ Better Research brings paper reading, research project management, evidence-base
 | Define evaluation | `research-evaluate` | Paper evidence, metric definitions, fixed samples, curves, tables and logging protocols |
 | Prepare efficient experiments | `research-optimize` | Small-budget diagnosis, correctness checks, video pipelines and a two-stage 2Dto3D recipe |
 
-`read-store` and `read-language` configure the reading library and explanation language. All **eleven skills** are registered in [skill_catalog.json](skill_catalog.json).
+`read-store` and `read-language` configure the reading library and explanation language. Use `$research-explain` for an interactive explanation map, also embedded by `read` for multi-stage methods. All **twelve skills** are registered in [skill_catalog.json](skill_catalog.json).
 
 The reading workspace and local Git helper include executable tools. Evaluation and optimization are agent workflows with templates and task references; logging, scoring and plotting must be integrated with each topic's actual training or inference code. The skills do not start training or background monitoring on installation.
 
@@ -38,7 +38,7 @@ Use `--target claude` or `--target both` for Claude Code. On systems where Pytho
 | Profile | Installed skills |
 |---|---|
 | `all` | Reading and research; recommended for a new Better Research installation |
-| `reading` | Seven reading skills; retained as the CLI default for compatibility |
+| `reading` | Reading skills and interactive explanation maps; retained as the CLI default for compatibility |
 | `research` | Automatic workflow, project management, evaluation and optimization; leaves reading settings intact |
 
 Existing skills are backed up before updates. See [installation and upgrades](docs/installation.md) for locations, shell wrappers and dry runs.

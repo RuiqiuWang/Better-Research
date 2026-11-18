@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 
 def load_catalog(path):
     catalog = json.loads(Path(path).read_text(encoding='utf-8'))
-    if not isinstance(catalog, dict) or set(catalog) != {'reading', 'research'}:
+    if not isinstance(catalog, dict) or set(catalog) != {'reading', 'research', 'shared'}:
         raise ValueError('Catalog must define reading and research groups.')
     seen = set()
     for names in catalog.values():
@@ -26,9 +26,9 @@ def load_catalog(path):
 
 
 CATALOG = load_catalog(ROOT / 'skill_catalog.json')
-SKILLS = tuple(CATALOG['reading'])  # Preserve installer API for reading-only clients.
-RESEARCH_SKILLS = tuple(CATALOG['research'])
-PROFILES = {'reading': SKILLS, 'research': RESEARCH_SKILLS, 'all': SKILLS + RESEARCH_SKILLS}
+SKILLS = tuple(CATALOG['reading'] + CATALOG['shared'])  # Preserve installer API for reading-only clients.
+RESEARCH_SKILLS = tuple(CATALOG['research'] + CATALOG['shared'])
+PROFILES = {'reading': SKILLS, 'research': RESEARCH_SKILLS, 'all': tuple(dict.fromkeys(SKILLS + RESEARCH_SKILLS))}
 
 
 def destinations(target, home, skills_dir=None):

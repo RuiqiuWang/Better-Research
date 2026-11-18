@@ -17,7 +17,7 @@ Better Research 将论文阅读、课题管理、评测设计和性能优化整�
 | 确定评测方案 | `research-evaluate` | 论文依据、指标口径、固定样本及曲线/表格/日志方案 |
 | 正式实验前优化 | `research-optimize` | 小预算瓶颈诊断、正确性验证、通用视频及两阶段2Dto3D方案 |
 
-另有 `read-store`、`read-language` 设置笔记位置与解释语言。当前共 **11 个技能**，统一登记在 [skill_catalog.json](skill_catalog.json)。
+另有 `read-store`、`read-language` 设置笔记位置与解释语言。用 `$research-explain 讲解视频深度估计流程` 可生成独立交互网页；精读多阶段方法时，流程图会嵌入笔记。当前共 **12 个技能**，统一登记在 [skill_catalog.json](skill_catalog.json)。
 
 阅读工作台与本地 Git 管理已有可执行工具。评测和性能优化技能提供 agent 工作流、协议模板和任务参考；真实训练器的日志、评分与绘图需在具体课题内接入。安装技能不会自行启动训练或后台监控。
 
@@ -38,7 +38,7 @@ Claude Code 使用 `--target claude`，两个宿主一起安装用 `--target bot
 | 安装组合 | 内容 |
 |---|---|
 | `all` | 阅读与科研全部技能，新用户推荐 |
-| `reading` | 七个阅读技能；为兼容旧用户，仍是命令行默认值 |
+| `reading` | 阅读技能与交互讲解；为兼容旧用户，仍是命令行默认值 |
 | `research` | 自动科研流程、管理、评测与性能优化，保留已有阅读设置 |
 
 已有技能更新前会备份。安装位置、PowerShell/Bash 入口和升级步骤见[安装指南](docs/installation.md)。

@@ -1,4 +1,5 @@
 {
   "reading": ["read", "read-main", "read-search", "read-store", "read-language", "read-rewrite", "read-comment"],
+  "shared": ["research-explain"],
   "research": ["research-workflow", "research-manage", "research-evaluate", "research-optimize"]
 }
