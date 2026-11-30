@@ -1,12 +1,29 @@
 """Render a source-grounded explanation map as portable HTML (stdlib only)."""
 import argparse
+from base64 import b64encode
 from html import escape
 import json
 from pathlib import Path
 from uuid import uuid4
 
 
-def render(data, fragment=False):
+def figure_markup(path, title):
+    if path is None:
+        return ""
+    data = path.read_bytes()
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        kind = "png"
+    elif data.startswith(b"\xff\xd8\xff"):
+        kind = "jpeg"
+    elif data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        kind = "webp"
+    else:
+        raise ValueError("Figure must be a PNG, JPEG, or WebP image")
+    encoded = b64encode(data).decode("ascii")
+    return f'<figure class="br-figure"><img src="data:image/{kind};base64,{encoded}" alt="{title}"></figure>'
+
+
+def render(data, fragment=False, figure=None):
     def field(obj, key):
         value = obj.get(key)
         if not isinstance(value, str) or not value.strip():
@@ -64,7 +81,7 @@ def render(data, fragment=False):
     js = (assets / "map.js").read_text(encoding="utf8")
     edges = json.dumps(links).replace("<", "\\u003c")
     content = f'''<style>{css}</style><section id="{prefix}" class="br-map">
-<h2>{title}</h2><div class="br-scroll"><div class="br-board">
+<h2>{title}</h2>{figure_markup(figure, title)}<div class="br-scroll"><div class="br-board">
 <svg aria-hidden="true"><defs><marker id="{prefix}-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z"/></marker></defs><g></g></svg>
 {lanes}</div></div><div class="br-reader" aria-live="polite">{"".join(cards)}</div></section>
 <script>(()=>{{const root=document.getElementById("{prefix}");const edges={edges};{js}}})();</script>'''
@@ -79,11 +96,13 @@ if __name__ == "__main__":
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--fragment", action="store_true")
+    parser.add_argument("--figure", type=Path, help="Embed the current topic's overview image")
     args = parser.parse_args()
-    if args.input.resolve() == args.output.resolve():
+    inputs = [args.input] + ([args.figure] if args.figure else [])
+    if args.output.resolve() in [path.resolve() for path in inputs]:
         parser.error("Choose a separate output file")
     try:
-        page = render(json.loads(args.input.read_text(encoding="utf-8-sig")), args.fragment)
-    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        page = render(json.loads(args.input.read_text(encoding="utf-8-sig")), args.fragment, args.figure)
+    except (ValueError, TypeError, KeyError, AttributeError, OSError) as exc:
         parser.error(str(exc))
     args.output.write_text(page, encoding="utf-8")

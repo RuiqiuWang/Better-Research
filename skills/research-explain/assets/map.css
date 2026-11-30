@@ -28,3 +28,5 @@
 .br-map [hidden]{display:none!important}
 
 .br-art.result{outline:1px solid #85a9d0;outline-offset:-1px}.br-art.result i{transform:translateX(9px) scaleX(1.2)}.br-art.result b{transform:translateX(-7px) scaleX(1.2)}
+
+.br-map .br-figure{margin:0 0 1rem}.br-map .br-figure img{display:block;width:auto;max-width:100%;height:auto;margin:auto}
