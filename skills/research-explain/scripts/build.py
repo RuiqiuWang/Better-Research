@@ -97,7 +97,10 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--fragment", action="store_true")
     parser.add_argument("--figure", type=Path, help="Embed the current topic's overview image")
+    parser.add_argument("--paper", action="store_true", help="Require a custom figure for a paper note")
     args = parser.parse_args()
+    if args.paper and args.figure is None:
+        parser.error("--paper requires --figure with the new paper explanation image")
     inputs = [args.input] + ([args.figure] if args.figure else [])
     if args.output.resolve() in [path.resolve() for path in inputs]:
         parser.error("Choose a separate output file")
